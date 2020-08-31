@@ -1,4 +1,4 @@
-#include <engine/geometry/utils.hpp>
+#include <engine/utils.hpp>
 
 std::vector<Triple> GetBoxFaces() {
     return {

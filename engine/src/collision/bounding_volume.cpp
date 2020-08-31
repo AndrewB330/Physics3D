@@ -1,5 +1,5 @@
-#include "engine/geometry/bounding_box.hpp"
 #include <algorithm>
+#include <engine/collision/bounding_volume.hpp>
 
 double BoundingBox::Volume() const {
     double w = max.x - min.x;
@@ -8,7 +8,12 @@ double BoundingBox::Volume() const {
     return (w >= 0 && h >= 0 && d >= 0 ? w * h * d : 0.0);
 }
 
-BoundingBox Merge(const BoundingBox& lhs, const BoundingBox& rhs) {
+int BoundingBox::GetLargestDim() const {
+    Vec3 size = max - min;
+    return (size.x > size.y && size.x > size.z ? 0 : (size.y > size.z ? 1 : 2));
+}
+
+BoundingBox Merge(const BoundingBox &lhs, const BoundingBox &rhs) {
     BoundingBox box;
     box.min.x = std::min(lhs.min.x, rhs.min.x);
     box.min.y = std::min(lhs.min.y, rhs.min.y);
@@ -23,13 +28,13 @@ bool IsIntersect(double l1, double r1, double l2, double r2) {
     return std::max(l2, l1) <= std::min(r1, r2);
 }
 
-bool IsIntersect(const BoundingBox& lhs, const BoundingBox& rhs) {
+bool IsIntersect(const BoundingBox &lhs, const BoundingBox &rhs) {
     return IsIntersect(lhs.min.x, lhs.max.x, rhs.min.x, rhs.max.x) &&
-        IsIntersect(lhs.min.y, lhs.max.y, rhs.min.y, rhs.max.y) &&
-        IsIntersect(lhs.min.z, lhs.max.z, rhs.min.z, rhs.max.z);
+           IsIntersect(lhs.min.y, lhs.max.y, rhs.min.y, rhs.max.y) &&
+           IsIntersect(lhs.min.z, lhs.max.z, rhs.min.z, rhs.max.z);
 }
 
-double IntersectionVolume(const BoundingBox& lhs, const BoundingBox& rhs) {
+double IntersectionVolume(const BoundingBox &lhs, const BoundingBox &rhs) {
     if (!IsIntersect(lhs, rhs)) {
         return 0.0;
     }

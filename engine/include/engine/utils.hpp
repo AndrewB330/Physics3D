@@ -2,7 +2,8 @@
 
 #include <vector>
 #include <tuple>
-#include "bounding_box.hpp"
+#include <math/vec3.hpp>
+#include <engine/collision/bounding_volume.hpp>
 
 typedef std::tuple<int,int,int> Triple;
 

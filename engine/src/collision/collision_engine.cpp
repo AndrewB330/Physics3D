@@ -1,11 +1,42 @@
-#include <engine/geometry/collision.hpp>
-#include <queue>
+#include <engine/collision/collision_engine.hpp>
+
+CollisionEngine::CollisionEngine() {}
+
+void CollisionEngine::AddCollider(int id, std::shared_ptr<const Collider> collider) {
+    colliders[id] = collider;
+}
+
+bool CollisionEngine::HasColliderId(int id) const {
+    return colliders.find(id) != colliders.end();
+}
+
+void CollisionEngine::RemoveCollider(int id) {
+    colliders.erase(colliders.find(id));
+}
+
+std::vector<Collision> CollisionEngine::GetAllCollisions() {
+    std::vector<Collision> collisions;
+    tree.Rebuild(colliders);
+    for(const auto & [id, collider] : colliders) {
+        auto candidates = tree.GetCandidateIds(collider->GetBBox());
+        for(int other_id : candidates) {
+            if (id >= other_id) {
+                continue;
+            }
+            auto collision = GetCollision(id, other_id);
+            if (collision.has_value()) {
+                collisions.push_back(collision.value());
+            }
+        }
+    }
+    return collisions;
+}
 
 struct Support {
-    Vec3 a, b, v;
+    Vec3 a,b,v;
 };
 
-Support support(const ConvexShape *a, const ConvexShape *b, Vec3 dir) {
+Support support(const std::shared_ptr<const Collider> & a, const std::shared_ptr<const Collider> & b, const Vec3& dir) {
     Support s;
     s.a = a->GetSupportingVector(-dir);
     s.b = b->GetSupportingVector(dir);
@@ -13,11 +44,10 @@ Support support(const ConvexShape *a, const ConvexShape *b, Vec3 dir) {
     return s;
 }
 
-CollisionDetector::CollisionDetector(const ConvexShape *a, const ConvexShape *b) {
-    if (!IsIntersect(a->GetBBox(), b->GetBBox())) {
-        return;
-    }
-
+std::optional<Collision> CollisionEngine::GetCollision(int a_id, int b_id) const {
+    // todo add check
+    const std::shared_ptr<const Collider> & a = colliders.find(a_id)->second;
+    const std::shared_ptr<const Collider> & b = colliders.find(b_id)->second;
     Support v[5];
 
     v[0].a = a->GetTranslation();
@@ -29,21 +59,25 @@ CollisionDetector::CollisionDetector(const ConvexShape *a, const ConvexShape *b)
     Vec3 n = -v[0].v;
     v[1] = support(a, b, n);
     if (Dot(v[1].v, n) <= 0.0) {
-        return;
+        return std::nullopt;
     }
 
     n = Cross(v[1].v,v[0].v);
     if (v[0].v.LenSqr() < 1e-6) {
-        Collision c;
-        c.point = (v[1].a + v[1].b) * 0.5;
-        c.normal = (v[1].b - v[0].a).Norm();
-        c.penetration = 0;
-        collisions.push_back(c);
-        return;
+        Collision collision;
+        collision.a_id = a_id;
+        collision.b_id = b_id;
+        collision.point_a = v[1].a;
+        collision.point_b = v[1].b;
+        collision.normal = (v[1].b - v[0].a).Norm();
+        collision.penetration = (v[1].b - v[0].a).Len();
+        return collision;
     }
 
     v[2] = support(a, b, n);
-    if (Dot(v[2].v, n) <= 0.0) return;
+    if (Dot(v[2].v, n) <= 0.0) {
+        return std::nullopt;
+    }
 
     n = Cross(v[1].v - v[0].v,v[2].v - v[0].v);
     float dist = Dot(n, v[0].v);
@@ -59,7 +93,9 @@ CollisionDetector::CollisionDetector(const ConvexShape *a, const ConvexShape *b)
     bool hit = false;
     while (!hit) {
         v[3] = support(a, b, n);
-        if (Dot(v[3].v, n) <= 0.0f) return;
+        if (Dot(v[3].v, n) <= 0.0f) {
+            return std::nullopt;
+        }
 
         if (Dot(Cross(v[1].v,v[3].v), v[0].v) < 0.0f) {
             v[2] = v[3];
@@ -88,7 +124,9 @@ CollisionDetector::CollisionDetector(const ConvexShape *a, const ConvexShape *b)
             float depth = -Dot(n, v[4].v);
 
             if (delta <= 0.001f || depth >= 0 || pass > 10) {
-                if (!hit) return;
+                if (!hit) {
+                    return std::nullopt;
+                }
 
                 float bar[4];
                 bar[0] = Dot(Cross(v[1].v, v[2].v), v[3].v);
@@ -127,23 +165,13 @@ CollisionDetector::CollisionDetector(const ConvexShape *a, const ConvexShape *b)
 
     Support s;
     s = support(a, b, n);
-    Vec3 ap = n * Dot(s.a - p1, n) + p1;
-    Vec3 bp = n * Dot(s.b - p2, n) + p2;
 
-    Collision c;
-    c.point = (ap + bp) * 0.5;
-    c.normal = n.Norm();
-    c.penetration = Dot(n.Norm(), v[4].v);
-    if (c.penetration > 0.5) {
-        int x = 5;
-    }
-    collisions.push_back(c);
-}
-
-const std::vector<Collision> &CollisionDetector::GetCollisionPoints() const {
-    return collisions;
-}
-
-bool CollisionDetector::HasCollision() const {
-    return !collisions.empty();
+    Collision collision;
+    collision.a_id = a_id;
+    collision.b_id = b_id;
+    collision.point_a = n * Dot(s.a - p1, n) + p1;
+    collision.point_b = n * Dot(s.b - p2, n) + p2;
+    collision.normal = n.Norm();
+    collision.penetration = Dot(n.Norm(), v[4].v);
+    return collision;
 }
