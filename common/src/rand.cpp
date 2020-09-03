@@ -1,4 +1,4 @@
-#include <math/rand.hpp>
+#include <common/math/rand.hpp>
 
 RandomGen::RandomGen(uint64_t seed) { rng.seed(seed); }
 

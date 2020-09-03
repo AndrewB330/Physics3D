@@ -1,4 +1,4 @@
-#include <math/mat3.hpp>
+#include <common/math/mat3.hpp>
 #include <memory>
 
 Mat3::Mat3() {}

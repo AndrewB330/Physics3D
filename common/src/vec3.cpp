@@ -1,4 +1,4 @@
-#include <math/vec3.hpp>
+#include <common/math/vec3.hpp>
 #include <cmath>
 
 using T = double;
@@ -115,8 +115,8 @@ std::ostream &operator<<(std::ostream &out, const Vec3 &v) {
 
 Vec3 Sign(const Vec3 &vec) {
     return Vec3(
-            (vec.x < 0) ? -1 : (vec.x > 0 ? 1 : 0),
-            (vec.y < 0) ? -1 : (vec.y > 0 ? 1 : 0),
-            (vec.z < 0) ? -1 : (vec.z > 0 ? 1 : 0)
+            (vec.x < 0) ? -1 : (vec.x > 0 ? 1 : 1),
+            (vec.y < 0) ? -1 : (vec.y > 0 ? 1 : 1),
+            (vec.z < 0) ? -1 : (vec.z > 0 ? 1 : 1)
     );
 }

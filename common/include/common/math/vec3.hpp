@@ -1,7 +1,7 @@
 #pragma once
 
 #include <iostream>
-#include <math/rand.hpp>
+#include <common/math/rand.hpp>
 
 const double PI = 3.14159265358979323846;
 

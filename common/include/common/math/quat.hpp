@@ -1,7 +1,7 @@
 #pragma once
 #include "vec3.hpp"
 #include "mat3.hpp"
-#include <math/rand.hpp>
+#include <common/math/rand.hpp>
 
 using T = double;
 
@@ -18,6 +18,10 @@ struct Quat {
     Quat Norm() const;
 
     Mat3 Mat() const;
+
+    Vec3 ApplyRotation(const Vec3& vec) const;
+
+    Vec3 ApplyInvRotation(const Vec3& vec) const;
 
     static Quat Identity();
 

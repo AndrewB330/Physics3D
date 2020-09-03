@@ -1,4 +1,4 @@
-#include <math/quat.hpp>
+#include <common/math/quat.hpp>
 #include <cmath>
 
 Quat::Quat() :s(0.0), v(Vec3()) {}
@@ -54,6 +54,16 @@ Quat Quat::Rotation(double angle, Vec3 axis) {
 }
 
 RandomGen Quat::rand = RandomGen(0);
+
+Vec3 Quat::ApplyRotation(const Vec3& vec) const {
+    Vec3 t = 2 * Cross(v, vec);
+    return vec + s * t + Cross(v, t);
+}
+
+Vec3 Quat::ApplyInvRotation(const Vec3 &vec) const {
+    Vec3 t = 2 * Cross(-v, vec);
+    return vec + s * t + Cross(-v, t);
+}
 
 Quat operator+(const Quat& lhs, const Quat& rhs) {
     return Quat(lhs) += rhs;
